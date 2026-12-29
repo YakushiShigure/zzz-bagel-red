@@ -1,0 +1,15 @@
+[project]
+name = "zzz-bagel-red"
+version = "1.0.0"
+description = "绝区零一条龙第三方插件「贝果计划红色贵重物品读取器」"
+authors = [{name = "yakushi918"}]
+requires-python = ">=3.11"
+readme = "README.md"
+license = { text = "MIT" }
+
+[project.urls]
+Homepage = "https://github.com/yakushi918/zzz-bagel-red"
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
