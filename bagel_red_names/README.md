@@ -34,8 +34,8 @@
 
 插件在运行时接入贝果计划的结算和通知流程，沿用已启用的通知渠道。它只点击查看和关闭详情，出售、搬运和入库仍由贝果计划执行。若贝果计划升级后自检提示接口不兼容，可停用本插件并重启一条龙。
 
-## 资料与许可
+## 资料来源
 
 物品名参考[物品目录](https://github.com/dotty77/dukezzz-pages-test/blob/codex/pages-test/docs/item-catalog.json)及 [3.4 物品数据](https://github.com/R0smontis/ok-zzz/blob/bcad673fa2b3e4cf82fdf18fba5575c9afb57124/assets/game_data/bagel/red_collection.yml)。封面为以「猎犬·乌利迪姆」和游戏物品为题材的 AI 辅助绘制插画。
 
-本项目是独立开发的第三方扩展。插件代码采用 [MIT 许可证](https://github.com/yakushi918/zzz-bagel-red/blob/main/LICENSE)，署名 yakushi918。游戏角色、名称与商标归各自权利人所有。
+本项目是独立开发的第三方扩展。插件作者为 yakushi918。游戏角色、名称与商标归各自权利人所有。
