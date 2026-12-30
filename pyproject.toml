@@ -1,7 +1,7 @@
 [project]
 name = "zzz-bagel-red"
-version = "1.0.0"
-description = "绝区零一条龙第三方插件「贝果计划红色贵重物品读取器」"
+version = "2.0.0"
+description = "绝区零一条龙第三方插件「贝果贵重物品追踪助手」"
 authors = [{name = "yakushi918"}]
 requires-python = ">=3.11"
 readme = "README.md"
