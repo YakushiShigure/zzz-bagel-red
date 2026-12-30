@@ -2,12 +2,12 @@
 name = "zzz-bagel-red"
 version = "2.0.0"
 description = "绝区零一条龙第三方插件「贝果贵重物品追踪助手」"
-authors = [{name = "yakushi918"}]
+authors = [{name = "Yakushi Shigure"}]
 requires-python = ">=3.11"
 readme = "README.md"
 
 [project.urls]
-Homepage = "https://github.com/yakushi918/zzz-bagel-red"
+Homepage = "https://github.com/YakushiShigure/zzz-bagel-red"
 
 [tool.ruff]
 line-length = 88
