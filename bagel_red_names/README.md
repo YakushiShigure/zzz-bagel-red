@@ -23,7 +23,7 @@
 ## 安装和设置
 
 1. 安装并启用「贝果计划」。本版适配贝果计划 1.2.2，使用简体中文界面。
-2. 在 [Releases](https://github.com/yakushi918/zzz-bagel-red/releases) 中确认所需的版本号，下载对应版本的 `bagel_red_names.zip`。在一条龙的「插件管理」中导入、启用并重启一条龙。1.0.0 只提供红色物品读名，使用关注功能需要 2.0.0。
+2. 在 [Releases](https://github.com/YakushiShigure/zzz-bagel-red/releases) 中确认所需的版本号，下载对应版本的 `bagel_red_names.zip`。在一条龙的「插件管理」中导入、启用并重启一条龙。1.0.0 只提供红色物品读名，使用关注功能需要 2.0.0。
 3. 打开「贝果贵重物品追踪助手」设置，搜索并勾选关注的 Z 级贵重物品。全选和全不选对全部 86 件物品生效，包括搜索结果中隐藏的物品。全不选时仍会逐件读取红色物品。已点亮图鉴的物品再次带出也能提醒。
 4. 配置好一条龙的通知渠道，然后照常运行「贝果计划」。若只需要结尾汇总，把「应用」设为「仅结束」，把「节点」设为「关闭」。
 
@@ -44,4 +44,4 @@
 
 物品名参考[物品目录](https://github.com/dotty77/dukezzz-pages-test/blob/codex/pages-test/docs/item-catalog.json)及 [3.4 物品数据](https://github.com/R0smontis/ok-zzz/blob/bcad673fa2b3e4cf82fdf18fba5575c9afb57124/assets/game_data/bagel/red_collection.yml)。封面为以「猎犬·乌利迪姆」和游戏物品为题材的 AI 辅助绘制插画。
 
-本项目是独立开发的第三方扩展。插件作者为 yakushi918。游戏角色、名称与商标归各自权利人所有。
+本项目是独立开发的第三方扩展。插件作者为 Yakushi Shigure。游戏角色、名称与商标归各自权利人所有。

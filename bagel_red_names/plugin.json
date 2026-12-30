@@ -5,8 +5,8 @@
   "versionCode": 7,
   "summary": "逐件读取红色贵重物品，获得关注物品时单独提醒。任务结束或中途停止时，在收益汇总中分别列出红色物品和关注物品。",
   "author": {
-    "name": "yakushi918",
-    "url": "https://github.com/yakushi918"
+    "name": "Yakushi Shigure",
+    "url": "https://github.com/YakushiShigure"
   },
   "risk": [
     "automation",
@@ -18,6 +18,6 @@
     "python": ">=3.11",
     "minAppVersion": "0.0.0"
   },
-  "homepage": "https://github.com/yakushi918/zzz-bagel-red",
+  "homepage": "https://github.com/YakushiShigure/zzz-bagel-red",
   "cover": "assets/cover.jpg"
 }
