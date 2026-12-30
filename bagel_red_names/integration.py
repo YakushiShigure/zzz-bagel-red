@@ -1,31 +1,31 @@
-"""贝果本局入仓前识别名称，结算后补充通知文本。通知条件、图片和发送均由贝果处理。"""
+"""贝果本局入仓前识别名称，结算后补充通知文本。保留贝果原结算，命中关注时另发纯文字提醒。"""
 
 import sys
 from contextvars import ContextVar
+from dataclasses import dataclass
 from functools import wraps
 from inspect import signature
 from threading import RLock
 
 from one_dragon.base.operation.application_base import ApplicationEventId
+from one_dragon.base.operation.operation_base import OperationResult
 from one_dragon.base.operation.context_app_setting_refresh_event import ContextPluginRefreshEvent
 from one_dragon.utils.log_utils import log
 
 from . import const
+from .details import RoundItems, alert_text, remember, round_message, summary_message
+from .watchlist import WatchList
 
 _OWNER = "_bagel_red_names_integration"
-_COLLECTED = "_bagel_red_names_collected"
 _START = ApplicationEventId.APPLICATION_START.value
 _REFRESH = ContextPluginRefreshEvent.EVENT_ID
 
 
-def _augment(formatter, obj, text):
-    try:
-        enriched = formatter(obj, text)
-        if isinstance(enriched, str) and enriched.strip():
-            return enriched
-    except Exception as exc:
-        log.warning(f"{const.APP_NAME}：保留原通知，{exc}")
-    return text
+@dataclass
+class _RoundNotice:
+    finished: object
+    items: RoundItems | None
+    formatted: bool = False
 
 
 class Integration:
@@ -70,6 +70,14 @@ class Integration:
         return (getattr(app, "ctx", None) is self.ctx
                 and getattr(app, "app_id", None) == "bagel" and self._registered())
 
+    def _watch(self, app):
+        if self._active(app):
+            try:
+                return WatchList(self.ctx).read()
+            except Exception as exc:
+                log.warning(f"{const.APP_NAME}：读取名单失败，保留原流程，{exc}")
+        return frozenset()
+
     def _restore(self):
         for obj, name, original, wrapper in reversed(self._changes):
             if getattr(obj, name, None) is wrapper:
@@ -96,7 +104,7 @@ class Integration:
                 info = self.ctx.factory_manager.get_plugin_info("bagel")
                 if info is None:
                     self._restore()
-                    self.status = "未找到贝果计划，请检查是否已安装并启用"
+                    self.status = "独立运行，未加载贝果计划"
                     return False
                 app_cls = sys.modules[info.factory_module].BagelApp
                 if not self._changes or self._changes[0][0] is not app_cls:
@@ -111,7 +119,6 @@ class Integration:
                 return False
 
     def _attach(self, app_cls):
-        from .details import add_round, add_summary, collect
         app_module = sys.modules[app_cls.__module__]
         notify = app_module.notify
         original_warehouse = app_cls._settle_warehouse
@@ -120,14 +127,16 @@ class Integration:
         deposit_cls = sys.modules[op + "deposit"].BagelDeposit
         original_round = app_cls._notify_round
         original_text = notify.round_text
-        original_finish = app_cls._finish_stats
         original_summary = app_cls._push_summary
+        original_finish = app_cls._finish_stats
         for func, names in (
             (original_round, ("self", "finished", "record")),
             (original_text, ("finished", "record")),
-            (original_finish, ("self", "result")),
             (original_summary, ("self", "summary")),
+            (original_finish, ("self", "result")),
             (original_warehouse, ("self", "finishing")),
+            (settle_cls._warehouse_ready, ("self",)),
+            (deposit_cls._warehouse_ready, ("self",)),
         ):
             params = tuple(signature(func).parameters)
             if (params[:2] if func is original_text else params) != names:
@@ -136,54 +145,96 @@ class Integration:
         scope = ContextVar("bagel_round", default=None)
         settling = ContextVar("bagel_pre_deposit", default=None)
 
-        def remember(app, finished):
+        def capture(app, finished):
+            if finished is None or not self._active(app):
+                return None
             try:
-                if finished is not None and not getattr(finished, _COLLECTED, False):
-                    setattr(finished, _COLLECTED, True)
-                    collect(app, finished)
+                # 汇总独立于单局通知设置，也保留停止时已经读出的物品。
+                return remember(app._stats, finished, self._watch(app))
             except Exception as exc:
-                log.warning(f"{const.APP_NAME}：本局采集失败，{exc}")
+                log.warning(f"{const.APP_NAME}：保存本局读数失败，{exc}")
+                return None
+
+        def send_watch(app, state):
+            # 只有贝果通过本局通知检查、确实生成了原文才追加提醒。
+            if not state.formatted or state.items is None or not self._active(app):
+                return
+            if app.ctx.run_context.is_context_stop or not app.ctx.notify_config.enable_notify:
+                return
+            if (getattr(app.config, "read_red_names", False) is True
+                    and callable(getattr(app_cls, "_notify_watched_red_names", None))):
+                return  # 原生关注版本负责推送，避免重复提醒。
+            content = alert_text(state.items.watched)
+            if not content:
+                return
+            attempt = state.finished.attempt
+            with self._lock:
+                stats = app._stats
+                if not hasattr(stats, "_brn_alerted"):
+                    stats._brn_alerted = set()
+                if attempt in stats._brn_alerted:
+                    return
+                # 单独排队，不带截图，不放入合并池，任务摘要不再补发。
+                app.ctx.push_service.push_async(title=app.ctx.notify_config.title, content=content)
+                stats._brn_alerted.add(attempt)
+            log.info("贝果贵重物品：第 %s 次入场，关注提醒已提交，%s", attempt, content.splitlines()[-1])
 
         @wraps(original_round)
         def notify_round(app, finished, record):
-            enabled = self._active(app)
-            if enabled:  # 在贝果检查节点通知开关之前采集，供仅开启汇总的用户使用。
-                remember(app, finished)
-            token = scope.set(finished if enabled else None)
+            state = _RoundNotice(finished, capture(app, finished))
+            token = scope.set(state)
             try:
-                return original_round(app, finished, record)
+                result = original_round(app, finished, record)
             finally:
                 scope.reset(token)
+            try:
+                send_watch(app, state)
+            except Exception as exc:
+                log.warning(f"{const.APP_NAME}：追加关注提醒失败，{exc}")
+            return result
 
         @wraps(original_text)
         def round_text(finished, *args, **kwargs):
             text = original_text(finished, *args, **kwargs)
-            if finished is not None and scope.get() is finished:
-                return _augment(add_round, finished, text)
+            state = scope.get()
+            if state and state.finished is finished and state.items is not None:
+                try:
+                    message = round_message(text, state.items.rows)
+                    state.formatted = True
+                    return message
+                except Exception as exc:
+                    log.warning(f"{const.APP_NAME}：保留原通知，{exc}")
             return text
 
         @wraps(original_finish)
         def finish_stats(app, result):
-            # 人工停止或异常退出时，贝果会直接从 finish_task 收尾，跳过 _notify_round。
-            if self._active(app):
-                remember(app, getattr(getattr(app, "_stats", None), "current", None))
+            # 异常结束会跳过 _notify_round，从当前局取回已经读出的名称。
+            capture(app, getattr(getattr(app, "_stats", None), "current", None))
             return original_finish(app, result)
 
         @wraps(original_summary)
         def push_summary(app, summary):
-            if self._active(app):
-                summary = _augment(add_summary, app, summary)
+            if self._active(app) and isinstance(summary, str):
+                try:
+                    summary = summary_message(summary, app._stats)
+                except Exception as exc:
+                    log.warning(f"{const.APP_NAME}：保留原任务摘要，{exc}")
             return original_summary(app, summary)
 
         @wraps(original_warehouse)
         def settle_warehouse(app, finishing=False):
-            enabled = self._active(app)
+            # 贝果 #276 内置读名打开时，直接复用 BagelRound.red_names，避免重复点击。
+            native = getattr(getattr(app, "config", None), "read_red_names", False) is True
+            enabled = not native and self._active(app)
             if enabled:
                 try:
                     from .warehouse import inspect_warehouse
                     inspect_warehouse(app)
                 except Exception as exc:
                     log.warning(f"{const.APP_NAME}：跳过本次入仓识别，{exc}")
+                current = getattr(getattr(app, "_stats", None), "current", None)
+                if getattr(current, "_brn_blocked", False):
+                    return OperationResult(False, "读名后未确认详情已关闭，已暂停入仓，请检查仓库页面")
             token = settling.set(app if enabled else None)
             try:
                 return original_warehouse(app, finishing=finishing)
@@ -195,9 +246,19 @@ class Integration:
             def warehouse_ready(operation):
                 ready = original(operation)
                 app = settling.get()
-                if not ready or app is None or operation.ctx is not app.ctx:
+                if (not ready or app is None or operation.ctx is not app.ctx
+                        or getattr(operation, "starting", False) is True):
                     return ready
-                current = app._stats.current
+                current = getattr(getattr(app, "_stats", None), "current", None)
+                if getattr(current, "_brn_blocked", False):
+                    # 弹窗后补读失败时，不能用被遮挡的截图继续。仅在新画面重新核验。
+                    from .warehouse import _idle, _services
+                    try:
+                        if not _idle(app.ctx, _services(app._stats), operation.last_screenshot):
+                            return False
+                    except Exception:
+                        return False
+                    current._brn_blocked = False
                 if current is None or hasattr(current, "_brn_rows"):
                     return ready
                 # 结算提示可能晚于退出操作出现。贝果自行关闭后，在首个可用页面补读一次。
@@ -216,8 +277,8 @@ class Integration:
         for target, name, wrapper in (
             (app_cls, "_notify_round", notify_round),
             (notify, "round_text", round_text),
-            (app_cls, "_finish_stats", finish_stats),
             (app_cls, "_push_summary", push_summary),
+            (app_cls, "_finish_stats", finish_stats),
             (app_cls, "_settle_warehouse", settle_warehouse),
             (settle_cls, "_warehouse_ready", retry_after_notice(settle_cls._warehouse_ready)),
             (deposit_cls, "_warehouse_ready", retry_after_notice(deposit_cls._warehouse_ready)),

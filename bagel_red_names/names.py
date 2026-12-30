@@ -1,4 +1,17 @@
-"""简中物品名，仅作 OCR 全名校对。排除未知占位及局外合成的高速迷宫存盘。"""
+"""国服 3.4 版 Z 级贵重物品。显示、存储、识别共用一份名单。"""
+
+import re
+import unicodedata
+
+
+def name_key(name: str) -> str:
+    text = unicodedata.normalize("NFKC", name).casefold()
+    return re.sub(r"""[\s·•・‧.《》〈〉「」『』()【】\[\]?“”"‘’']+""", "", text)
+
+
+def search_names(query: str) -> tuple[str, ...]:
+    terms = [name_key(part) for part in query.split()]
+    return tuple(n for n in NAMES if all(term in name_key(n) for term in terms))
 
 NAMES = (
     "辉瓷戒指",

@@ -1,9 +1,9 @@
 {
   "id": "bagel_red_names",
-  "name": "贝果计划红色贵重物品读取器",
-  "version": "1.0.0",
-  "versionCode": 3,
-  "summary": "在贝果计划的单局通知和任务汇总中列出本局新带出的红色贵重物品。支持被动入库，排除骸影、蓝图和开局遗留物品。",
+  "name": "贝果贵重物品追踪助手",
+  "version": "2.0.0",
+  "versionCode": 7,
+  "summary": "逐件读取红色贵重物品，获得关注物品时单独提醒。任务结束或中途停止时，在收益汇总中分别列出红色物品和关注物品。",
   "author": {
     "name": "yakushi918",
     "url": "https://github.com/yakushi918"

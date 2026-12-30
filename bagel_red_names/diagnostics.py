@@ -10,7 +10,7 @@ import cv2
 from one_dragon.utils import os_utils
 from one_dragon.utils.log_utils import log
 
-from .const import APP_ID
+from .const import APP_ID, VERSION
 from .recognition import MIN_CONFIDENCE
 
 
@@ -45,7 +45,7 @@ class ReadTrace:
             folder.mkdir(parents=True, exist_ok=True)
             now = datetime.now().astimezone()
             stem = now.strftime("%Y%m%d_%H%M%S_%f") + f"_r{self.round_no}_{self.point[0]}_{self.point[1]}"
-            data = {"时间": now.isoformat(), "版本": "1.0.0", "入场序号": self.round_no,
+            data = {"时间": now.isoformat(), "版本": VERSION, "入场序号": self.round_no,
                     "位置": self.slot, "格心": self.point, "最低置信度": MIN_CONFIDENCE,
                     "尝试记录": self.attempts, "截图来源": self._origin, "截图": None}
             if self._crop is not None:
@@ -62,7 +62,7 @@ class ReadTrace:
                 data["截图错误"] = "没有可确认的详情画面，未保存其他窗口"
             path = folder / (stem + ".json")
             path.write_text(json.dumps(data, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
-            log.warning("贝果红色物品：第 %s 次入场，%s 未识别，诊断日志 %s，截图 %s",
+            log.warning("贝果贵重物品：第 %s 次入场，%s 未识别，诊断日志 %s，截图 %s",
                         self.round_no, self.slot, path, data["截图"] or data.get("截图错误"))
         except Exception as exc:
-            log.warning("贝果红色物品：无法保存本次诊断文件，继续原结算，%s", exc)
+            log.warning("贝果贵重物品：无法保存本次诊断文件，继续原结算，%s", exc)
