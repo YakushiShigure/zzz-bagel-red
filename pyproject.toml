@@ -5,7 +5,6 @@ description = "绝区零一条龙第三方插件「贝果计划红色贵重物�
 authors = [{name = "yakushi918"}]
 requires-python = ">=3.11"
 readme = "README.md"
-license = { text = "MIT" }
 
 [project.urls]
 Homepage = "https://github.com/yakushi918/zzz-bagel-red"
